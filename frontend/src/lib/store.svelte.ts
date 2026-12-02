@@ -16,9 +16,15 @@ export type PanelType =
 let loadingTerminalsAmount = $state(0);
 
 export interface Socket {
+  readyState: number;
   addEventListener(
     type: 'message',
     listener: (ev: { data: string | Blob | ArrayBuffer }) => void,
+  ): void;
+  addEventListener(
+    type: 'open',
+    listener: () => void,
+    options?: boolean | AddEventListenerOptions,
   ): void;
   send(data: string): void;
   close(): void;

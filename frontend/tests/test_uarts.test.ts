@@ -92,6 +92,49 @@ test('test running script, open uart and close it on button click', async ({
   await assertClearSuccessful(uart, uartBtn, monitor);
 });
 
+test('test UART send pane echoes edits and sends one CRLF without local RX echo', async ({
+  page,
+  fixtures: { monitor },
+}) => {
+  const sentFrames: string[] = [];
+  const focusErrors: string[] = [];
+
+  page.on('websocket', (socket) => {
+    if (/\/telnet\/(?!29169$|29170$)\d+$/.test(new URL(socket.url()).pathname)) {
+      socket.on('framesent', (frame) => sentFrames.push(String(frame.payload)));
+    }
+  });
+  page.on('pageerror', (error) => {
+    if (error.message.includes('setActive')) {
+      focusErrors.push(error.message);
+    }
+  });
+
+  await enterCommand(monitor, 's @scripts/single-node/x86.resc');
+  const uart = await getTerminalLocator(page, 'UARTs');
+  await uart.click();
+  const input = page.getByTestId('UART input');
+  const sentHistory = page.getByTestId('UART sent history');
+
+  await expect(input).toBeEnabled();
+  await input.pressSequentially('SelfTesX');
+  await expect(input).toHaveValue('SelfTesX');
+  await input.press('Backspace');
+  await input.pressSequentially('t');
+  await expect(input).toHaveValue('SelfTest');
+  await expect(uart).not.toContainText('SelfTest');
+  await expect(sentHistory).not.toContainText('SelfTest');
+  expect(sentFrames).toHaveLength(0);
+
+  await input.press('Enter');
+  await expect.poll(() => sentFrames.length).toBe(1);
+  expect(sentFrames).toEqual(['SelfTest\r\n']);
+  await expect(sentHistory).toContainText('SelfTest');
+  await expect(input).toHaveValue('');
+  await expect(uart).not.toContainText('SelfTest');
+  expect(focusErrors).toHaveLength(0);
+});
+
 test("test running script, open uart and close it by typing 'Clear' command", async ({
   page,
   fixtures: { monitor, monitorTabBtn },

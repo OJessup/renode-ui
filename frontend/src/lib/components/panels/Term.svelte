@@ -16,8 +16,9 @@
     api: DockviewPanelApi;
     port?: number;
     predefinedUart?: string;
+    onSendReady?: (sender: ((payload: string) => void) | undefined) => void;
   }
-  const { panelType, port, predefinedUart, api }: Props = $props();
+  const { panelType, port, predefinedUart, api, onSendReady }: Props = $props();
 
   const wsManager = getRenodeWSManager();
 
@@ -27,7 +28,7 @@
       const termEndpoint = typeToEndpoint(panelType, port);
       const term = new ExtendedHterm({
         profileId: panelType,
-        interactible: panelType === 'Monitor' || panelType === 'UARTs',
+        interactible: panelType === 'Monitor',
         metadata: { panelType, port, uart },
         history,
         onResize: (width, height) => {
@@ -40,14 +41,36 @@
 
       const wsURL = typeToWsURL(panelType, port);
       const socketInitializer = getSocketInitializer();
+      let disposed = false;
       socketInitializer(wsURL, uart !== undefined ? `Analyzer (${uart})` : panelType)
-        .then((socket) => term.install(element, socket))
+        .then((socket) => {
+          if (panelType === 'UARTs') {
+            const notifySenderReady = () => {
+              if (!disposed) {
+                onSendReady?.((payload) => {
+                  if (socket.readyState === WebSocket.OPEN) {
+                    socket.send(payload);
+                  }
+                });
+              }
+            };
+
+            if (socket.readyState === WebSocket.OPEN) {
+              notifySenderReady();
+            } else {
+              socket.addEventListener('open', notifySenderReady, { once: true });
+            }
+          }
+          return term.install(element, socket);
+        })
         .then(() => {
           decrementLoadingTerminalsAmount();
           TERMINALS.value.push(term);
         });
 
       return () => {
+        disposed = true;
+        onSendReady?.(undefined);
         TERMINALS.value = TERMINALS.value.filter(
           (term) => !term.metadataMatches(panelType, port, uart),
         );
