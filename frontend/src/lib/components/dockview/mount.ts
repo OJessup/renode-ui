@@ -58,15 +58,17 @@ interface CreatePanelArgs {
 const DEFAULT_PANEL_DIRECTION: Record<string, { direction: string }> = {
   'Renode Logs': { direction: 'below' },
   UARTs: { direction: 'right' },
-  Board: { direction: 'right' },
 };
 
-const BOARD_PANEL_WIDTH = 220;
-
-const findBoardPanel = (dockview: DockviewApi) => {
-  for (const [id, type] of openPanelsManager.entries()) {
-    if (type === 'Board') return dockview.getPanel(id);
+const defaultPosition = (dockview: DockviewApi, panelType: PanelType) => {
+  if (panelType === 'Board') {
+    // A tab next to the Monitor, whichever panel is active.
+    for (const [id, type] of openPanelsManager.entries()) {
+      const monitor = type === 'Monitor' ? dockview.getPanel(id) : undefined;
+      if (monitor) return { referencePanel: monitor, direction: 'within' as const };
+    }
   }
+  return DEFAULT_PANEL_DIRECTION[panelType];
 };
 
 export const createPanel = async ({
@@ -77,28 +79,18 @@ export const createPanel = async ({
   predefinedUart,
   position,
 }: CreatePanelArgs) => {
-  const focused = dockview.activePanel;
-  const boardWidth = findBoardPanel(dockview)?.api.width ?? BOARD_PANEL_WIDTH;
-
   const panelId = 'panel-' + Math.floor(Math.random() * 10000).toString();
   dockview.addPanel({
     id: panelId,
     component: panelType,
-    position: position ?? DEFAULT_PANEL_DIRECTION[panelType],
+    position: position ?? defaultPosition(dockview, panelType),
     tabComponent: 'default',
-    inactive: panelType == 'Sensors',
+    inactive: panelType == 'Sensors' || panelType == 'Board',
     params: { panelType: panelType, port, predefinedMachine, predefinedUart },
   });
 
   incrementLoadingTerminalsAmount();
   openPanelsManager.set(panelId, panelType);
-
-  // A new column makes all columns equally wide; keep the board narrow.
-  findBoardPanel(dockview)?.api.setSize({ width: boardWidth });
-  if (panelType === 'Board') {
-    // Opens by itself, so it should not take the focus.
-    focused?.api.setActive();
-  }
 
   await waitForNoTerminalsLoading();
 };
