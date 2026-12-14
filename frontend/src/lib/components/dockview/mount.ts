@@ -13,6 +13,7 @@ import {
   waitForNoTerminalsLoading,
   type PanelType,
 } from '$lib/store.svelte';
+import { clearBoard, registerBoardCallbacks } from '$lib/board.svelte';
 
 const disableNotAllowedOverlay = (dock: DockviewApi) => {
   dock.onWillShowOverlay((e) => {
@@ -57,6 +58,15 @@ interface CreatePanelArgs {
 const DEFAULT_PANEL_DIRECTION: Record<string, { direction: string }> = {
   'Renode Logs': { direction: 'below' },
   UARTs: { direction: 'right' },
+  Board: { direction: 'right' },
+};
+
+const BOARD_PANEL_WIDTH = 220;
+
+const findBoardPanel = (dockview: DockviewApi) => {
+  for (const [id, type] of openPanelsManager.entries()) {
+    if (type === 'Board') return dockview.getPanel(id);
+  }
 };
 
 export const createPanel = async ({
@@ -67,6 +77,9 @@ export const createPanel = async ({
   predefinedUart,
   position,
 }: CreatePanelArgs) => {
+  const focused = dockview.activePanel;
+  const boardWidth = findBoardPanel(dockview)?.api.width ?? BOARD_PANEL_WIDTH;
+
   const panelId = 'panel-' + Math.floor(Math.random() * 10000).toString();
   dockview.addPanel({
     id: panelId,
@@ -79,6 +92,14 @@ export const createPanel = async ({
 
   incrementLoadingTerminalsAmount();
   openPanelsManager.set(panelId, panelType);
+
+  // A new column makes all columns equally wide; keep the board narrow.
+  findBoardPanel(dockview)?.api.setSize({ width: boardWidth });
+  if (panelType === 'Board') {
+    // Opens by itself, so it should not take the focus.
+    focused?.api.setActive();
+  }
+
   await waitForNoTerminalsLoading();
 };
 
@@ -140,12 +161,16 @@ export const registerWSProxyCallbacks = ({
     ws.registerRenodeQuittedCallback(onQuit);
   }
   ws.registerUartOpenedCallback(async (e) => createUartAndSensorPanels({ dockview, uartArgs: e }));
-  ws.registerLedStateChangedCallback(() => {});
+  registerBoardCallbacks(async () => {
+    if (!new Set(openPanelsManager.values()).has('Board')) {
+      await createPanel({ dockview, panelType: 'Board' });
+    }
+  });
   ws.registerClearCommandCallback(() => {
     const idsToRemove = [];
 
     for (const [id, type] of openPanelsManager.entries()) {
-      if (type === 'UARTs' || type === 'Sensors') {
+      if (type === 'UARTs' || type === 'Sensors' || type === 'Board') {
         const panel = dockview.getPanel(id);
         if (panel) {
           dockview.removePanel(panel);
@@ -159,6 +184,7 @@ export const registerWSProxyCallbacks = ({
     }
 
     openUARTsManager.clear();
+    clearBoard();
     terminalHistories.clear('UARTs');
   });
 };

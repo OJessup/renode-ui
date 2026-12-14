@@ -4,13 +4,14 @@
     SquareTerminal,
     Logs,
     ArrowRightLeft,
+    CircuitBoard,
     Radio,
     type Icon as IconType,
   } from '@lucide/svelte';
 
   let { onPanelTypeChange, panelType } = $props();
 
-  const restrictedToOnePanelTypes = ['Monitor', 'Renode Logs'];
+  const restrictedToOnePanelTypes = ['Monitor', 'Renode Logs', 'Board'];
 
   const shouldDisable = (btnName: string) => {
     const openPanels = new Set(openPanelsManager.values()) as Set<string>;
@@ -43,6 +44,7 @@
     <div class="group-items">
       {@render GroupItem('UARTs', ArrowRightLeft)}
       {@render GroupItem('Sensors', Radio)}
+      {@render GroupItem('Board', CircuitBoard)}
     </div>
   </div>
 </div>

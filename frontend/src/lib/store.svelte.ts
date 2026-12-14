@@ -7,6 +7,7 @@ type Terminalable = 'Monitor' | 'Renode Logs' | 'UARTs';
 export type PanelType =
   | Terminalable
   | 'Sensors'
+  | 'Board'
   | 'Keyboard shortcuts'
   | 'Documentation'
   | 'User preferences'

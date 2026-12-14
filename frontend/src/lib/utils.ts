@@ -1,6 +1,7 @@
 import { RENODE_WS_PORT, type PanelType } from './store.svelte';
 import {
   ArrowRightLeft,
+  CircuitBoard,
   Logs,
   Radio,
   SquareMousePointer,
@@ -11,6 +12,7 @@ import Terminal from './components/panels/Term.svelte';
 import UART from './components/panels/UART.svelte';
 import Empty from './components/panels/Empty.svelte';
 import Sensors from './components/panels/sensors/Sensors.svelte';
+import Board from './components/panels/Board.svelte';
 
 export const typeToIcon = (t: PanelType): typeof Icon => {
   switch (t) {
@@ -22,6 +24,8 @@ export const typeToIcon = (t: PanelType): typeof Icon => {
       return ArrowRightLeft;
     case 'Sensors':
       return Radio;
+    case 'Board':
+      return CircuitBoard;
     case 'Empty':
       return SquareMousePointer;
     default:
@@ -38,6 +42,8 @@ export const typeToComponent = (t: string) => {
       return UART;
     case 'Sensors':
       return Sensors;
+    case 'Board':
+      return Board;
     case 'Empty':
       return Empty;
   }
