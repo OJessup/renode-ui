@@ -4,6 +4,7 @@ import {
   CircuitBoard,
   Logs,
   Radio,
+  Rocket,
   SquareMousePointer,
   SquareTerminal,
   type Icon,
@@ -13,6 +14,7 @@ import UART from './components/panels/UART.svelte';
 import Empty from './components/panels/Empty.svelte';
 import Sensors from './components/panels/sensors/Sensors.svelte';
 import Board from './components/panels/Board.svelte';
+import Flight from './components/panels/Flight.svelte';
 
 export const typeToIcon = (t: PanelType): typeof Icon => {
   switch (t) {
@@ -26,6 +28,8 @@ export const typeToIcon = (t: PanelType): typeof Icon => {
       return Radio;
     case 'Board':
       return CircuitBoard;
+    case 'Flight':
+      return Rocket;
     case 'Empty':
       return SquareMousePointer;
     default:
@@ -44,6 +48,8 @@ export const typeToComponent = (t: string) => {
       return Sensors;
     case 'Board':
       return Board;
+    case 'Flight':
+      return Flight;
     case 'Empty':
       return Empty;
   }

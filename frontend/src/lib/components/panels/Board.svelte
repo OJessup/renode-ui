@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Volume2, VolumeX } from '@lucide/svelte';
-  import { board, buzzerFrequency, isLedOn } from '$lib/board.svelte';
+  import { board, buzzerFrequency, isLedOn, partState } from '$lib/board.svelte';
   import { decrementLoadingTerminalsAmount } from '$lib/store.svelte';
 
   const VOLUME = 0.04;
@@ -18,6 +18,16 @@
 
     for (const led of drawing.querySelectorAll<SVGElement>('[data-led]')) {
       led.classList.toggle('on', isLedOn(led.dataset.led!));
+    }
+
+    for (const part of drawing.querySelectorAll<SVGElement>('[data-part]')) {
+      for (const [name, value] of Object.entries(partState(part.dataset.part!))) {
+        part.dataset[name] = value;
+        part.style.setProperty(`--${name}`, value);
+        for (const text of part.querySelectorAll(`[data-text="${name}"]`)) {
+          text.textContent = value;
+        }
+      }
     }
 
     let sounding = 0;

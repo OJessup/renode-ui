@@ -14,6 +14,7 @@ import {
   type PanelType,
 } from '$lib/store.svelte';
 import { clearBoard, registerBoardCallbacks } from '$lib/board.svelte';
+import { clearFlight, registerFlightCallbacks } from '$lib/flight.svelte';
 
 const disableNotAllowedOverlay = (dock: DockviewApi) => {
   dock.onWillShowOverlay((e) => {
@@ -61,7 +62,7 @@ const DEFAULT_PANEL_DIRECTION: Record<string, { direction: string }> = {
 };
 
 const defaultPosition = (dockview: DockviewApi, panelType: PanelType) => {
-  if (panelType === 'Board') {
+  if (panelType === 'Board' || panelType === 'Flight') {
     // A tab next to the Monitor, whichever panel is active.
     for (const [id, type] of openPanelsManager.entries()) {
       const monitor = type === 'Monitor' ? dockview.getPanel(id) : undefined;
@@ -85,7 +86,7 @@ export const createPanel = async ({
     component: panelType,
     position: position ?? defaultPosition(dockview, panelType),
     tabComponent: 'default',
-    inactive: panelType == 'Sensors' || panelType == 'Board',
+    inactive: panelType == 'Sensors' || panelType == 'Board' || panelType == 'Flight',
     params: { panelType: panelType, port, predefinedMachine, predefinedUart },
   });
 
@@ -158,11 +159,16 @@ export const registerWSProxyCallbacks = ({
       await createPanel({ dockview, panelType: 'Board' });
     }
   });
+  registerFlightCallbacks(async () => {
+    if (!new Set(openPanelsManager.values()).has('Flight')) {
+      await createPanel({ dockview, panelType: 'Flight' });
+    }
+  });
   ws.registerClearCommandCallback(() => {
     const idsToRemove = [];
 
     for (const [id, type] of openPanelsManager.entries()) {
-      if (type === 'UARTs' || type === 'Sensors' || type === 'Board') {
+      if (type === 'UARTs' || type === 'Sensors' || type === 'Board' || type === 'Flight') {
         const panel = dockview.getPanel(id);
         if (panel) {
           dockview.removePanel(panel);
@@ -177,6 +183,7 @@ export const registerWSProxyCallbacks = ({
 
     openUARTsManager.clear();
     clearBoard();
+    clearFlight();
     terminalHistories.clear('UARTs');
   });
 };

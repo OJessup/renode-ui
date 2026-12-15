@@ -8,6 +8,7 @@ export type PanelType =
   | Terminalable
   | 'Sensors'
   | 'Board'
+  | 'Flight'
   | 'Keyboard shortcuts'
   | 'Documentation'
   | 'User preferences'
